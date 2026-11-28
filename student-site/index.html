@@ -8,11 +8,10 @@
   <title>Cổng học sinh — THPT</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="student.css?v=7d84e41b">
   <script src="../auth-config.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
-  <script src="student.js?v=ea38c3c5" defer></script>
+  <script src="student.js?v=cfbfb151" defer></script>
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -41,7 +40,7 @@
         <label for="loginPassword">Mật khẩu</label>
         <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Mật khẩu được nhà trường cấp">
         <p id="loginError" class="form-message" role="alert" aria-live="polite"></p>
-        <button id="loginButton" class="button button-primary button-wide" type="submit">Đăng nhập</button>
+        <button id="loginButton" class="button button-primary button-wide" type="submit" disabled>Đăng nhập</button>
       </form>
       <div class="login-divider"><span>hoặc</span></div>
       <button id="demoButton" class="button button-secondary button-wide" type="button">Xem bản demo</button>

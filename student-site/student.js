@@ -7,8 +7,12 @@
   const menuBackdrop = $('#studentMenuBackdrop');
   const studentMain = $('#studentMain');
   const studentNav = $('.student-nav');
+  const loginButton = $('#loginButton');
+  const loginError = $('#loginError');
   const compactLayout = window.matchMedia('(max-width: 960px)');
   const weekdays = ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+  const authUnavailable = 'Chưa kết nối được dịch vụ đăng nhập. Thử lại hoặc chọn “Xem bản demo”.';
+  let authReady = null, authAttempt = 0;
   let client = null, session = null, schools = [], ownerId = '', portal = null;
   let selectedYear = '', activeView = 'home', demoMode = false, requestNo = 0;
 
@@ -70,7 +74,7 @@
     demoMode=false;portal=null;session=null;
     activeView='home';
     $('#portalApp').hidden=true;$('#loginScreen').hidden=false;
-    $('#loginError').textContent=message||'';
+    loginError.textContent=message||'';
     if(sidebar){
       $('#schoolName').textContent='Cổng học sinh';
       $('#studentAccountName').textContent='Học sinh';
@@ -295,6 +299,63 @@
     }catch(error){notify('Không mở được tệp. Hãy thử lại hoặc liên hệ giáo viên.',true)}
     finally{button.disabled=false;button.innerHTML=old}
   }
+  function loadAuthSdk(){
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
+      script.integrity='sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O';
+      script.crossOrigin='anonymous';
+      const finish=error=>{
+        window.clearTimeout(timeout);
+        script.onload=null;
+        script.onerror=null;
+        if(error){script.remove();reject(error)}
+        else resolve();
+      };
+      const timeout=window.setTimeout(()=>finish(new Error('auth_sdk_timeout')),10000);
+      script.onload=()=>finish();
+      script.onerror=()=>finish(new Error('auth_sdk_unavailable'));
+      document.head.append(script);
+    });
+  }
+  async function createAuthClient(){
+    const config=window.SCHOOL_AUTH_CONFIG||{};
+    if(!config.supabaseUrl||!config.publishableKey)throw new Error('auth_config_missing');
+    if(typeof window.supabase?.createClient!=='function')await loadAuthSdk();
+    const authClient=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+    });
+    authClient.auth.onAuthStateChange(event=>{
+      if(event==='SIGNED_OUT'&&!demoMode&&session){
+        requestNo++;schools=[];ownerId='';showLogin('');
+      }
+    });
+    client=authClient;
+    return authClient;
+  }
+  function connectAuth(){
+    if(!authReady){
+      authReady=createAuthClient().catch(error=>{authReady=null;throw error});
+    }
+    return authReady;
+  }
+  async function restoreSession(){
+    const attempt=authAttempt;
+    try{
+      const authClient=await connectAuth();
+      if(attempt!==authAttempt)return;
+      const result=await authClient.auth.getSession();
+      if(attempt!==authAttempt)return;
+      if(result.error)throw result.error;
+      if(result.data?.session){session=result.data.session;loadSchools('')}
+    }catch(error){
+      if(attempt===authAttempt)loginError.textContent=client?'Không khôi phục được phiên. Đăng nhập lại để tiếp tục.':authUnavailable;
+    }
+  }
+  function setLoginBusy(message){
+    loginButton.disabled=Boolean(message);
+    loginButton.textContent=message||'Đăng nhập';
+  }
   menuButton?.addEventListener('click',()=>setMenu(true));
   menuClose?.addEventListener('click',()=>setMenu(false));
   menuBackdrop?.addEventListener('click',()=>setMenu(false));
@@ -329,19 +390,30 @@
   });
   $('#loginForm').addEventListener('submit',async event=>{
     event.preventDefault();
+    if(loginButton.disabled)return;
+    const attempt=++authAttempt;
     const email=$('#loginEmail').value.trim(),password=$('#loginPassword').value;
-    const errorNode=$('#loginError'),button=$('#loginButton');
-    if(!client){errorNode.textContent='Chưa kết nối được dịch vụ đăng nhập. Tải lại trang hoặc liên hệ nhà trường.';return}
-    errorNode.textContent='';button.disabled=true;button.textContent='Đang đăng nhập…';
+    loginError.textContent='';
+    setLoginBusy(client?'Đang đăng nhập…':'Đang kết nối…');
+    let authClient;
     try{
-      const result=await client.auth.signInWithPassword({email:email,password:password});
-      if(result.error)throw result.error;
+      authClient=await connectAuth();
+      if(attempt!==authAttempt)return;
+      setLoginBusy('Đang đăng nhập…');
+      const result=await authClient.auth.signInWithPassword({email:email,password:password});
+      if(attempt!==authAttempt)return;
+      if(result.error||!result.data?.session)throw result.error||new Error('session_missing');
       session=result.data.session;
       await loadSchools('');
-    }catch(error){errorNode.textContent='Email hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được xác nhận.'}
-    finally{button.disabled=false;button.textContent='Đăng nhập'}
+    }catch(error){
+      if(attempt===authAttempt)loginError.textContent=authClient?'Email hoặc mật khẩu chưa đúng, hoặc tài khoản chưa được xác nhận.':authUnavailable;
+    }finally{
+      if(attempt===authAttempt)setLoginBusy('');
+    }
   });
   $('#demoButton').addEventListener('click',()=>{
+    authAttempt++;requestNo++;
+    setLoginBusy('');
     demoMode=true;session=null;schools=[];ownerId='';portal=makeDemo();selectedYear=portal.current;activeView='home';
     $('#schoolPickerWrap').hidden=true;$('#schoolName').textContent=portal.school.name;
     $('#yearSelect').innerHTML=portal.years.map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
@@ -373,23 +445,7 @@
     showLogin('');
     $('#loginEmail').focus();
   });
-  function initialize(){
-    setMenu(false,false);
-    const config=window.SCHOOL_AUTH_CONFIG||{};
-    if(window.supabase&&typeof window.supabase.createClient==='function'&&config.supabaseUrl&&config.publishableKey){
-      client=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{
-        auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
-      });
-      client.auth.onAuthStateChange((event,nextSession)=>{
-        if(event==='SIGNED_OUT'){requestNo++;schools=[];ownerId='';portal=null;showLogin('')}
-      });
-      client.auth.getSession().then(result=>{
-        if(result.data&&result.data.session){session=result.data.session;loadSchools('')}
-        else showLogin('');
-      }).catch(()=>showLogin('Không khôi phục được phiên. Đăng nhập lại để tiếp tục.'));
-    }else{
-      showLogin('Chưa cấu hình dịch vụ đăng nhập. Bạn vẫn có thể chọn “Xem bản demo”.');
-    }
-  }
-  initialize();
+  setMenu(false,false);
+  setLoginBusy('');
+  restoreSession();
 })();
