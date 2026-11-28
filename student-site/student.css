@@ -1,6 +1,6 @@
 :root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#233a36;background:#f2f6f3;font-synthesis:none;text-rendering:optimizeLegibility;--green:#183b36;--green-2:#2b6557;--line:#dce7e1;--muted:#738780;--soft:#eef6f1;--gold:#e6b85c;--blue:#eff5fa;--shadow:0 16px 42px rgba(25,59,53,.08)}
 *{box-sizing:border-box}
-body{margin:0;min-width:320px}
+body{margin:0}
 button,input,select{font:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
@@ -36,6 +36,8 @@ button{cursor:pointer}
 .topbar-actions{display:flex;align-items:center;gap:9px}
 .select-wrap select{min-height:42px;padding:0 34px 0 13px;max-width:230px;cursor:pointer}
 .icon-button{width:42px;height:42px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--green);font-size:24px;line-height:1}
+.student-menu-toggle{display:none}
+.student-menu-icon{width:18px;height:2px;border-radius:1px;background:currentColor;box-shadow:0 -5px currentColor,0 5px currentColor}
 .signout-button{padding:10px 13px}
 .demo-banner{display:inline-block;margin:18px 0 0;border:1px solid #f3dfad;border-radius:999px;padding:7px 12px;background:#fff8e6;color:#96691f;font-size:10px;font-weight:850;letter-spacing:.08em}
 .portal-notice{margin:22px 0;padding:18px 20px;border-radius:14px;border:1px solid #e4d5aa;background:#fff9e9;color:#765719;line-height:1.55}
@@ -97,5 +99,28 @@ button{cursor:pointer}
 .empty-state strong{display:block;color:#405b51;margin-bottom:4px}
 .loading{color:#647c71;padding:25px 4px}
 .portal-footer{text-align:center;color:#98a69f;font-size:12px;padding:22px 0 5px}
-@media(max-width:760px){.portal-shell{padding:0 15px 24px}.topbar{align-items:flex-start;padding:15px 0;flex-direction:column}.topbar-actions{width:100%;flex-wrap:wrap}.topbar-actions .select-wrap{flex:1}.select-wrap select{width:100%;max-width:none}.welcome-card{margin-top:18px;padding:23px;align-items:flex-start;flex-direction:column}.welcome-card h1{font-size:25px}.welcome-year{min-width:0}.card-grid{grid-template-columns:1fr;gap:9px}.stat-card{padding:14px 16px}.stat-value{font-size:23px}.surface{padding:16px}.view-heading{align-items:flex-start;flex-direction:column}.login-card{padding:28px 22px}.schedule-table{min-width:660px}.signout-button{margin-left:auto}}
+@media(max-width:760px){
+  .portal-shell{position:relative;padding:0 15px 24px}
+  .topbar{align-items:flex-start;flex-wrap:wrap;padding:15px 0}
+  .topbar .brand{flex:1;min-width:0;overflow-wrap:anywhere}
+  .topbar-actions{width:100%;flex-wrap:wrap}
+  .topbar-actions .select-wrap{flex:1 1 110px;min-width:0}
+  .select-wrap select{width:100%;max-width:none}
+  #portalApp:has(#studentWorkspace:not([hidden])) .student-menu-toggle{display:grid;place-items:center;width:44px;height:44px}
+  #portalApp:has(.student-menu-toggle) .student-nav{display:none;position:absolute;z-index:2;top:67px;right:15px;width:min(270px,calc(100% - 30px));flex-direction:column;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--shadow)}
+  #portalApp:has(.student-menu-toggle[aria-expanded="true"]) .student-nav{display:flex}
+  .student-nav .nav-tab{min-height:44px;text-align:left;font-size:14px}
+  .student-nav .nav-tab.active{background:var(--soft)}
+  .welcome-card{margin-top:18px;padding:23px;align-items:flex-start;flex-direction:column}
+  .welcome-card h1{font-size:25px}
+  .welcome-year{min-width:0}
+  .card-grid{grid-template-columns:1fr;gap:9px}
+  .stat-card{padding:14px 16px}
+  .stat-value{font-size:23px}
+  .surface{padding:16px}
+  .view-heading{align-items:flex-start;flex-direction:column}
+  .login-card{padding:28px 22px}
+  .schedule-table{min-width:660px}
+  .signout-button{margin-left:auto}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}

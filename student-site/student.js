@@ -1,6 +1,8 @@
 (function(){
   'use strict';
   const $ = selector => document.querySelector(selector);
+  const menuButton = $('#studentMenuButton');
+  const studentNav = $('.student-nav');
   const weekdays = ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   let client = null, session = null, schools = [], ownerId = '', portal = null;
   let selectedYear = '', activeView = 'home', demoMode = false, requestNo = 0;
@@ -34,6 +36,7 @@
   }
   function currentSchool(){return schools.find(item=>item.owner_id===ownerId)||null}
   function showLogin(message){
+    menuButton?.setAttribute('aria-expanded','false');
     demoMode=false;portal=null;session=null;
     $('#portalApp').hidden=true;$('#loginScreen').hidden=false;
     $('#loginError').textContent=message||'';
@@ -121,7 +124,11 @@
     $('#welcomeYear').textContent=yearLabel(portal.current||selectedYear);
     $('#yearSelect').innerHTML=(portal.years||[]).map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
     $('#yearSelect').value=portal.current||selectedYear;
-    document.querySelectorAll('.nav-tab').forEach(button=>button.classList.toggle('active',button.dataset.view===activeView));
+    studentNav.querySelectorAll('.nav-tab').forEach(button=>{
+      const active=button.dataset.view===activeView;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-current',String(active));
+    });
     $('#viewContent').innerHTML=renderView();
   }
   function heading(title,copy,tag){
@@ -226,9 +233,33 @@
     }catch(error){notify('Không mở được tệp. Hãy thử lại hoặc liên hệ giáo viên.',true)}
     finally{button.disabled=false;button.innerHTML=old}
   }
+  menuButton?.addEventListener('click',()=>{
+    const open=menuButton.getAttribute('aria-expanded')!=='true';
+    menuButton.setAttribute('aria-expanded',String(open));
+    if(open)studentNav.querySelector('.nav-tab').focus();
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||menuButton?.getAttribute('aria-expanded')!=='true'||!menuButton.getClientRects().length)return;
+    event.preventDefault();
+    menuButton.setAttribute('aria-expanded','false');
+    menuButton.focus();
+  });
   document.addEventListener('click',event=>{
     const nav=event.target.closest('.nav-tab');
-    if(nav){activeView=nav.dataset.view||'home';renderPortal();return}
+    const menuOpen=menuButton?.getAttribute('aria-expanded')==='true';
+    if(menuOpen&&!menuButton.contains(event.target)){
+      menuButton.setAttribute('aria-expanded','false');
+    }
+    if(nav){
+      activeView=nav.dataset.view||'home';renderPortal();
+      if(menuOpen&&menuButton.getClientRects().length){
+        const title=$('#viewContent h2');
+        title.tabIndex=-1;
+        title.focus({preventScroll:true});
+        title.scrollIntoView({block:'nearest'});
+      }
+      return;
+    }
     const button=event.target.closest('[data-action]');
     if(!button)return;
     if(button.dataset.action==='view-homework'){activeView='homework';renderPortal()}

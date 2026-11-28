@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#183b36">
   <meta name="description" content="Cổng học sinh xem thời khóa biểu, bài tập, bài kiểm tra online và điểm cá nhân.">
   <title>Cổng học sinh — THPT</title>
-  <link rel="stylesheet" href="student.css?v=e9329b7f">
+  <link rel="stylesheet" href="student.css?v=c743311e">
   <script src="../auth-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
-  <script src="student.js" defer></script>
+  <script src="student.js?v=d3fae7d3" defer></script>
 </head>
 <body>
   <main id="loginScreen" class="login-shell">
@@ -38,6 +38,9 @@
         <span class="brand-mark small" aria-hidden="true">TH</span>
         <span><strong id="schoolName">Cổng học sinh</strong><small>KHÔNG GIAN HỌC TẬP</small></span>
       </a>
+      <button id="studentMenuButton" class="icon-button student-menu-toggle" type="button" aria-label="Chọn mục" aria-expanded="false" aria-controls="studentNav">
+        <span class="student-menu-icon" aria-hidden="true"></span>
+      </button>
       <div class="topbar-actions">
         <label class="select-wrap" id="schoolPickerWrap" hidden>
           <span class="sr-only">Chọn trường</span>
@@ -62,8 +65,8 @@
         </div>
         <div class="welcome-year"><span>Năm học</span><strong id="welcomeYear"></strong></div>
       </section>
-      <nav class="student-nav" aria-label="Các mục học sinh">
-        <button class="nav-tab active" data-view="home" type="button">Tổng quan</button>
+      <nav id="studentNav" class="student-nav" aria-label="Các mục học sinh">
+        <button class="nav-tab active" data-view="home" type="button" aria-current="true">Tổng quan</button>
         <button class="nav-tab" data-view="schedule" type="button">Thời khóa biểu</button>
         <button class="nav-tab" data-view="homework" type="button">Bài tập &amp; kiểm tra</button>
         <button class="nav-tab" data-view="grades" type="button">Điểm của tôi</button>
