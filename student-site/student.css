@@ -149,7 +149,6 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .surface { min-width: 0; margin: 14px 0; padding: 0 17px 17px; overflow: hidden; }
 .surface-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 -17px 14px; padding: 13px 17px; border-bottom: 1px solid var(--line); }
 .surface-head h3 { margin: 0; font: 800 16px/1.4 var(--display); letter-spacing: -.02em; }
-.surface .surface { margin: 0; padding: 0; border: 0; }
 .pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 10px; background: var(--soft); color: #34634f; font-size: 12px; font-weight: 700; }
 .schedule-wrap { max-width: 100%; overflow: auto; }
 .schedule-table { width: 100%; min-width: 695px; border-collapse: separate; border-spacing: 6px; }

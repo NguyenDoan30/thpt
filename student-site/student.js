@@ -273,8 +273,7 @@
     return '<h2 class="sr-only">Tổng quan</h2>'+
       '<div class="card-grid">'+statCard('Lớp học',portal.class.name||'—',portal.class.grade||'','users','gold')+statCard('Tiết học mỗi tuần',lessonCount(),'Theo thời khóa biểu hiện tại','clock')+statCard('Bài tập & kiểm tra',work.length,'Được giáo viên giao','book','blue')+'</div>'+
       schedulePanel(true)+
-      '<section class="surface"><div class="surface-head"><h3>Bài tập và kiểm tra gần đây</h3><button class="button button-secondary" type="button" data-action="view-homework">Xem tất cả</button></div>'+homeworkPanel(work.slice(0,3),'Chưa có bài được giao','Khi giáo viên giao bài, nội dung sẽ xuất hiện ở đây.')+'</section>'+
-      '<section class="surface"><div class="surface-head"><h3>Điểm gần đây</h3><button class="button button-secondary" type="button" data-action="view-grades">Xem điểm</button></div>'+gradesPanel()+'</section>';
+      '<section class="surface"><div class="surface-head"><h3>Bài tập và kiểm tra gần đây</h3><button class="button button-secondary" type="button" data-action="view-homework">Xem tất cả</button></div>'+homeworkPanel(work.slice(0,3),'Chưa có bài được giao','Khi giáo viên giao bài, nội dung sẽ xuất hiện ở đây.')+'</section>';
   }
   function makeDemo(year='2026-2027'){
     const demoStudentId='demo-student-01';
@@ -405,7 +404,6 @@
     const button=event.target.closest('[data-action]');
     if(!button)return;
     if(button.dataset.action==='view-homework')selectView('homework',true);
-    if(button.dataset.action==='view-grades')selectView('grades',true);
     if(button.dataset.action==='download')downloadAttachment(button);
   });
   $('#loginForm').addEventListener('submit',async event=>{
