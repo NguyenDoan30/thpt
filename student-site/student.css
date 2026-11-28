@@ -1,4 +1,4 @@
-:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#233a36;background:#f2f6f3;font-synthesis:none;text-rendering:optimizeLegibility;--green:#183b36;--green-2:#2b6557;--line:#dce7e1;--muted:#738780;--soft:#eef6f1;--gold:#e6b85c;--blue:#eff5fa;--shadow:0 16px 42px rgba(25,59,53,.08}
+:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#233a36;background:#f2f6f3;font-synthesis:none;text-rendering:optimizeLegibility;--green:#183b36;--green-2:#2b6557;--line:#dce7e1;--muted:#738780;--soft:#eef6f1;--gold:#e6b85c;--blue:#eff5fa;--shadow:0 16px 42px rgba(25,59,53,.08)}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px}
 button,input,select{font:inherit}
