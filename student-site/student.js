@@ -2,7 +2,12 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const menuButton = $('#studentMenuButton');
+  const sidebar = $('#studentSidebar');
+  const menuClose = $('#studentMenuClose');
+  const menuBackdrop = $('#studentMenuBackdrop');
+  const studentMain = $('#studentMain');
   const studentNav = $('.student-nav');
+  const compactLayout = window.matchMedia('(max-width: 960px)');
   const weekdays = ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   let client = null, session = null, schools = [], ownerId = '', portal = null;
   let selectedYear = '', activeView = 'home', demoMode = false, requestNo = 0;
@@ -35,15 +40,56 @@
     try{const url=new URL(String(value||''));return url.protocol==='https:'||url.protocol==='http:'?url.href:''}catch(error){return ''}
   }
   function currentSchool(){return schools.find(item=>item.owner_id===ownerId)||null}
+  function setMenu(open, restoreFocus = true){
+    if(!sidebar)return;
+    const wasOpen=sidebar.classList.contains('open');
+    const focusWasInSidebar=sidebar.contains(document.activeElement);
+    open=open&&compactLayout.matches;
+    sidebar.classList.toggle('open',open);
+    sidebar.inert=compactLayout.matches&&!open;
+    menuButton.setAttribute('aria-expanded',String(open));
+    menuBackdrop.hidden=!open;
+    studentMain.inert=open;
+    document.body.classList.toggle('student-menu-open',open);
+    if(open){
+      sidebar.setAttribute('role','dialog');
+      sidebar.setAttribute('aria-modal','true');
+      menuClose.focus();
+    }else{
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+      if(restoreFocus&&(wasOpen||(compactLayout.matches&&focusWasInSidebar))){
+        const currentTab=studentNav.hidden?null:studentNav.querySelector('[aria-current="true"]');
+        const target=compactLayout.matches?menuButton:(currentTab||$('#signOutButton'));
+        target.focus();
+      }
+    }
+  }
   function showLogin(message){
-    menuButton?.setAttribute('aria-expanded','false');
+    setMenu(false,false);
     demoMode=false;portal=null;session=null;
+    activeView='home';
     $('#portalApp').hidden=true;$('#loginScreen').hidden=false;
     $('#loginError').textContent=message||'';
+    if(sidebar){
+      $('#schoolName').textContent='Cổng học sinh';
+      $('#studentAccountName').textContent='Học sinh';
+      $('#studentAccountAvatar').textContent='HS';
+      $('#studentBreadcrumb').textContent='Tổng quan';
+    }
   }
   function showWorkspace(){
     $('#loginScreen').hidden=true;$('#portalApp').hidden=false;
     $('#demoBanner').hidden=!demoMode;
+    if(sidebar)$('#studentDemoNote').hidden=!demoMode;
+  }
+  function showLoading(message){
+    $('#studentWorkspace').hidden=true;
+    if(sidebar){
+      studentNav.hidden=true;
+      $('#studentNavLabel').hidden=true;
+    }
+    notify(message,false);
   }
   function errorMessage(error){
     const code=String(error&&error.message||error&&error.code||'');
@@ -63,9 +109,8 @@
   async function loadSchools(preferredOwner){
     if(demoMode||!session)return;
     const ticket=++requestNo;
-    showWorkspace();hideNotice();
-    $('#studentWorkspace').hidden=true;
-    $('#viewContent').innerHTML='<div class="loading">Đang tìm hồ sơ học sinh…</div>';
+    showWorkspace();
+    showLoading('Đang tìm hồ sơ học sinh…');
     try{
       const rows=await rpc('list_student_schools',{});
       if(ticket!==requestNo)return;
@@ -98,9 +143,7 @@
     if(demoMode)return;
     const ticket=parentTicket||++requestNo;
     ownerId=owner;selectedYear=year;
-    $('#studentWorkspace').hidden=true;
-    $('#viewContent').innerHTML='<div class="loading">Đang tải lịch học và bài tập…</div>';
-    hideNotice();
+    showLoading('Đang tải lịch học và bài tập…');
     try{
       const data=await rpc('get_student_portal',{p_owner_id:ownerId,p_year:selectedYear||null});
       if(ticket!==requestNo)return;
@@ -118,18 +161,37 @@
     if(!portal)return;
     showWorkspace();hideNotice();
     $('#studentWorkspace').hidden=false;
+    const fullName=String(portal.student.fullName||'').trim();
     $('#schoolName').textContent=portal.school&&portal.school.name||'Cổng học sinh';
-    $('#studentName').textContent=portal.student.fullName||'bạn';
+    $('#studentName').textContent=fullName||'bạn';
     $('#studentClass').textContent=(portal.class.name||'Lớp chưa rõ')+(portal.class.grade?' · '+portal.class.grade:'');
     $('#welcomeYear').textContent=yearLabel(portal.current||selectedYear);
     $('#yearSelect').innerHTML=(portal.years||[]).map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
     $('#yearSelect').value=portal.current||selectedYear;
+    if(sidebar){
+      $('#studentWelcome').hidden=activeView!=='home';
+      $('#studentNavLabel').hidden=false;
+      studentNav.hidden=false;
+      $('#studentAccountName').textContent=fullName||'Học sinh';
+      $('#studentAccountAvatar').textContent=fullName?fullName.split(/\s+/).slice(-2).map(name=>name[0].toLocaleUpperCase('vi')).join(''):'HS';
+    }
     studentNav.querySelectorAll('.nav-tab').forEach(button=>{
       const active=button.dataset.view===activeView;
       button.classList.toggle('active',active);
       button.setAttribute('aria-current',String(active));
+      if(active&&sidebar)$('#studentBreadcrumb').textContent=button.textContent.trim();
     });
     $('#viewContent').innerHTML=renderView();
+  }
+  function selectView(view, focusContent){
+    activeView=view;
+    renderPortal();
+    if(focusContent){
+      const title=$(sidebar&&view==='home'?'#studentWelcome h1':'#viewContent h2');
+      title.tabIndex=-1;
+      title.focus({preventScroll:true});
+    }
+    window.scrollTo(0,0);
   }
   function heading(title,copy,tag){
     return '<div class="view-heading"><div><h2>'+esc(title)+'</h2><p>'+esc(copy)+'</p></div>'+(tag?'<span class="pill">'+esc(tag)+'</span>':'')+'</div>';
@@ -138,8 +200,8 @@
   function homeworkItems(type){
     return (Array.isArray(portal.homework)?portal.homework:[]).filter(item=>!type||item.type===type);
   }
-  function statCard(label,value,note){
-    return '<article class="stat-card"><div class="stat-label">'+esc(label)+'</div><div class="stat-value">'+esc(value)+'</div><div class="stat-note">'+esc(note)+'</div></article>';
+  function statCard(label,value,note,icon,tone=''){
+    return '<article class="stat-card"><div class="stat-top"><div class="stat-label">'+esc(label)+'</div><span class="stat-icon '+tone+'"><svg aria-hidden="true"><use href="#i-'+icon+'"/></svg></span></div><div class="stat-value">'+esc(value)+'</div><div class="stat-note">'+esc(note)+'</div></article>';
   }
   function scheduleTable(){
     const lessons=Array.isArray(portal.schedule)?portal.schedule:[];
@@ -178,7 +240,7 @@
   }
   function renderView(){
     const work=homeworkItems();
-    if(activeView==='schedule')return heading('Thời khóa biểu của tôi','Lịch học của lớp '+(portal.class.name||'')+' trong năm học '+yearLabel(selectedYear)+'.')+schedulePanel(false);
+    if(activeView==='schedule')return heading('Thời khóa biểu của tôi','Lịch học của lớp '+(portal.class.name||'')+' · '+yearLabel(selectedYear))+schedulePanel(false);
     if(activeView==='homework'){
       const workList=homeworkItems('assignment'),tests=homeworkItems('online_test');
       return heading('Bài tập & kiểm tra','Nội dung và tài liệu giáo viên giao cho lớp '+(portal.class.name||''),work.length+' mục')+
@@ -186,8 +248,8 @@
         '<section class="surface"><div class="surface-head"><h3>Bài kiểm tra online</h3><span class="pill">'+tests.length+'</span></div>'+homeworkPanel(tests,'Chưa có bài kiểm tra','Bài kiểm tra online được giáo viên giao sẽ hiện ở đây.')+'</section>';
     }
     if(activeView==='grades')return heading('Điểm của tôi','Điểm trong sổ đánh giá của lớp '+(portal.class.name||'')+'.',String((portal.grades||[]).length)+' lượt điểm')+gradesPanel();
-    return heading('Tổng quan','Thông tin học tập của bạn trong '+yearLabel(selectedYear)+'.')+
-      '<div class="card-grid">'+statCard('Lớp học',portal.class.name||'—',portal.class.grade||'')+statCard('Tiết học mỗi tuần',lessonCount(),'Theo thời khóa biểu hiện tại')+statCard('Bài tập & kiểm tra',work.length,'Được giáo viên giao')+'</div>'+
+    return '<h2 class="sr-only">Tổng quan</h2>'+
+      '<div class="card-grid">'+statCard('Lớp học',portal.class.name||'—',portal.class.grade||'','users','gold')+statCard('Tiết học mỗi tuần',lessonCount(),'Theo thời khóa biểu hiện tại','clock')+statCard('Bài tập & kiểm tra',work.length,'Được giáo viên giao','book','blue')+'</div>'+
       schedulePanel(true)+
       '<section class="surface"><div class="surface-head"><h3>Bài tập và kiểm tra gần đây</h3><button class="button button-secondary" type="button" data-action="view-homework">Xem tất cả</button></div>'+homeworkPanel(work.slice(0,3),'Chưa có bài được giao','Khi giáo viên giao bài, nội dung sẽ xuất hiện ở đây.')+'</section>'+
       '<section class="surface"><div class="surface-head"><h3>Điểm gần đây</h3><button class="button button-secondary" type="button" data-action="view-grades">Xem điểm</button></div>'+gradesPanel()+'</section>';
@@ -233,37 +295,36 @@
     }catch(error){notify('Không mở được tệp. Hãy thử lại hoặc liên hệ giáo viên.',true)}
     finally{button.disabled=false;button.innerHTML=old}
   }
-  menuButton?.addEventListener('click',()=>{
-    const open=menuButton.getAttribute('aria-expanded')!=='true';
-    menuButton.setAttribute('aria-expanded',String(open));
-    if(open)studentNav.querySelector('.nav-tab').focus();
-  });
+  menuButton?.addEventListener('click',()=>setMenu(true));
+  menuClose?.addEventListener('click',()=>setMenu(false));
+  menuBackdrop?.addEventListener('click',()=>setMenu(false));
+  compactLayout.addEventListener('change',()=>setMenu(false));
   document.addEventListener('keydown',event=>{
-    if(event.key!=='Escape'||menuButton?.getAttribute('aria-expanded')!=='true'||!menuButton.getClientRects().length)return;
-    event.preventDefault();
-    menuButton.setAttribute('aria-expanded','false');
-    menuButton.focus();
+    if(!sidebar?.classList.contains('open'))return;
+    if(event.key==='Escape'){
+      event.preventDefault();
+      setMenu(false);
+    }
+    if(event.key==='Tab'){
+      const edge=event.shiftKey?menuClose:$('#signOutButton');
+      if(document.activeElement===edge){
+        event.preventDefault();
+        (event.shiftKey?$('#signOutButton'):menuClose).focus();
+      }
+    }
   });
   document.addEventListener('click',event=>{
     const nav=event.target.closest('.nav-tab');
-    const menuOpen=menuButton?.getAttribute('aria-expanded')==='true';
-    if(menuOpen&&!menuButton.contains(event.target)){
-      menuButton.setAttribute('aria-expanded','false');
-    }
     if(nav){
-      activeView=nav.dataset.view||'home';renderPortal();
-      if(menuOpen&&menuButton.getClientRects().length){
-        const title=$('#viewContent h2');
-        title.tabIndex=-1;
-        title.focus({preventScroll:true});
-        title.scrollIntoView({block:'nearest'});
-      }
+      const menuOpen=sidebar?.classList.contains('open');
+      if(menuOpen)setMenu(false,false);
+      selectView(nav.dataset.view||'home',menuOpen);
       return;
     }
     const button=event.target.closest('[data-action]');
     if(!button)return;
-    if(button.dataset.action==='view-homework'){activeView='homework';renderPortal()}
-    if(button.dataset.action==='view-grades'){activeView='grades';renderPortal()}
+    if(button.dataset.action==='view-homework')selectView('homework',true);
+    if(button.dataset.action==='view-grades')selectView('grades',true);
     if(button.dataset.action==='download')downloadAttachment(button);
   });
   $('#loginForm').addEventListener('submit',async event=>{
@@ -307,12 +368,13 @@
     if(session)loadSchools(ownerId);
   });
   $('#signOutButton').addEventListener('click',async()=>{
-    if(demoMode){showLogin('');return}
-    if(client)await client.auth.signOut();
-    schools=[];ownerId='';portal=null;requestNo++;
+    if(!demoMode&&client)await client.auth.signOut();
+    schools=[];ownerId='';requestNo++;
     showLogin('');
+    $('#loginEmail').focus();
   });
   function initialize(){
+    setMenu(false,false);
     const config=window.SCHOOL_AUTH_CONFIG||{};
     if(window.supabase&&typeof window.supabase.createClient==='function'&&config.supabaseUrl&&config.publishableKey){
       client=window.supabase.createClient(config.supabaseUrl,config.publishableKey,{

@@ -6,17 +6,34 @@
   <meta name="theme-color" content="#183b36">
   <meta name="description" content="Cổng học sinh xem thời khóa biểu, bài tập, bài kiểm tra online và điểm cá nhân.">
   <title>Cổng học sinh — THPT</title>
-  <link rel="stylesheet" href="student.css?v=c743311e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="student.css?v=7d84e41b">
   <script src="../auth-config.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" integrity="sha384-uteMfOloLDGt042uDz+xHGF3ym63/WQ6rFq7murQRG8Ih7QrXGEGNtWd8688sb4O" crossorigin="anonymous" defer></script>
-  <script src="student.js?v=d3fae7d3" defer></script>
+  <script src="student.js?v=ea38c3c5" defer></script>
 </head>
 <body>
-  <main id="loginScreen" class="login-shell">
+  <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></symbol>
+    <symbol id="i-school" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7M9 10h6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2M14 15h2M8 18h2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h13a2 2 0 0 1 2 2v15H6a2 2 0 0 1-2-2zm0 13h15M8 8h7M8 11h5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M21 21v-2a6 6 0 0 0-4-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-grades" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 16v-3m4 3V8m4 8v-5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5M5.2 8a7 7 0 0 1 11.6-3L20 8M4 16l3.2 3A7 7 0 0 0 19 16"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <main id="loginScreen" class="login-shell" aria-labelledby="loginTitle">
     <section class="login-card">
-      <div class="brand-mark" aria-hidden="true">TH</div>
-      <p class="eyebrow">CỔNG THÔNG TIN HỌC SINH</p>
-      <h1>Đăng nhập học sinh</h1>
+      <div class="login-brand">
+        <div class="brand-mark"><svg aria-hidden="true"><use href="#i-school"/></svg></div>
+        <div><div class="login-brand-name">Cổng học sinh</div><div class="brand-sub">Không gian học tập</div></div>
+      </div>
+      <h1 id="loginTitle">Đăng nhập học sinh</h1>
       <p class="muted">Xem thời khóa biểu, bài tập, bài kiểm tra và điểm của bạn.</p>
       <form id="loginForm" class="login-form">
         <label for="loginEmail">Email học sinh</label>
@@ -32,48 +49,67 @@
     </section>
   </main>
 
-  <main id="portalApp" class="portal-shell" hidden>
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="Cổng học sinh">
-        <span class="brand-mark small" aria-hidden="true">TH</span>
-        <span><strong id="schoolName">Cổng học sinh</strong><small>KHÔNG GIAN HỌC TẬP</small></span>
-      </a>
-      <button id="studentMenuButton" class="icon-button student-menu-toggle" type="button" aria-label="Chọn mục" aria-expanded="false" aria-controls="studentNav">
-        <span class="student-menu-icon" aria-hidden="true"></span>
-      </button>
-      <div class="topbar-actions">
-        <label class="select-wrap" id="schoolPickerWrap" hidden>
-          <span class="sr-only">Chọn trường</span>
-          <select id="schoolSelect" aria-label="Chọn trường"></select>
-        </label>
-        <label class="select-wrap">
-          <span class="sr-only">Chọn năm học</span>
-          <select id="yearSelect" aria-label="Chọn năm học"></select>
-        </label>
-        <button id="refreshButton" class="icon-button" type="button" aria-label="Làm mới dữ liệu" title="Làm mới">↻</button>
-        <button id="signOutButton" class="button button-secondary signout-button" type="button">Đăng xuất</button>
-      </div>
-    </header>
-    <div id="demoBanner" class="demo-banner" hidden>BẢN DEMO · DỮ LIỆU GIẢ LẬP, KHÔNG PHẢI HỒ SƠ THẬT</div>
-    <div id="portalNotice" class="portal-notice" role="status" aria-live="polite" hidden></div>
-    <section id="studentWorkspace" hidden>
-      <section class="welcome-card">
-        <div>
-          <p class="eyebrow">KHÔNG GIAN HỌC TẬP CỦA BẠN</p>
-          <h1>Chào <span id="studentName">bạn</span></h1>
-          <p id="studentClass" class="welcome-meta"></p>
+  <div id="portalApp" class="portal-shell" hidden>
+    <aside id="studentSidebar" class="student-sidebar" aria-labelledby="schoolName">
+      <div class="sidebar-heading">
+        <div class="brand">
+          <div class="brand-mark"><svg aria-hidden="true"><use href="#i-school"/></svg></div>
+          <div class="brand-copy"><div id="schoolName" class="brand-name">Cổng học sinh</div><div class="brand-sub">Không gian học tập</div></div>
         </div>
-        <div class="welcome-year"><span>Năm học</span><strong id="welcomeYear"></strong></div>
-      </section>
-      <nav id="studentNav" class="student-nav" aria-label="Các mục học sinh">
-        <button class="nav-tab active" data-view="home" type="button" aria-current="true">Tổng quan</button>
-        <button class="nav-tab" data-view="schedule" type="button">Thời khóa biểu</button>
-        <button class="nav-tab" data-view="homework" type="button">Bài tập &amp; kiểm tra</button>
-        <button class="nav-tab" data-view="grades" type="button">Điểm của tôi</button>
+        <button id="studentMenuClose" class="icon-button sidebar-close" type="button" aria-label="Đóng menu"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div id="studentNavLabel" class="nav-label" hidden>Không gian học tập</div>
+      <nav id="studentNav" class="student-nav" aria-label="Các mục học sinh" hidden>
+        <button class="nav-tab active" data-view="home" type="button" aria-current="true"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Tổng quan</span></button>
+        <button class="nav-tab" data-view="schedule" type="button"><svg aria-hidden="true"><use href="#i-calendar"/></svg><span>Thời khóa biểu</span></button>
+        <button class="nav-tab" data-view="homework" type="button"><svg aria-hidden="true"><use href="#i-book"/></svg><span>Bài tập &amp; kiểm tra</span></button>
+        <button class="nav-tab" data-view="grades" type="button"><svg aria-hidden="true"><use href="#i-grades"/></svg><span>Điểm của tôi</span></button>
       </nav>
-      <section id="viewContent" aria-live="polite"></section>
-    </section>
-    <footer class="portal-footer">Nếu thông tin lớp, bài tập hoặc điểm chưa đúng, hãy liên hệ giáo viên phụ trách.</footer>
-  </main>
+      <div class="sidebar-bottom">
+        <div id="studentDemoNote" class="side-note" hidden>
+          <svg aria-hidden="true"><use href="#i-book"/></svg>
+          <strong>Đang dùng dữ liệu mẫu</strong>
+          <p>Bạn đang xem thời khóa biểu, bài tập và điểm của một hồ sơ giả lập.</p>
+        </div>
+        <div class="account">
+          <div id="studentAccountAvatar" class="account-avatar" aria-hidden="true">HS</div>
+          <div><div id="studentAccountName" class="account-name">Học sinh</div><div class="account-role">Tài khoản học sinh</div></div>
+        </div>
+        <button id="signOutButton" class="logout-button" type="button">Đăng xuất</button>
+      </div>
+    </aside>
+    <button id="studentMenuBackdrop" class="sidebar-backdrop" type="button" aria-label="Đóng menu" tabindex="-1" hidden></button>
+    <main id="studentMain" class="portal-main">
+      <header class="topbar">
+        <button id="studentMenuButton" class="icon-button student-menu-toggle" type="button" aria-label="Chọn mục" aria-expanded="false" aria-haspopup="dialog" aria-controls="studentSidebar"><svg aria-hidden="true"><use href="#i-menu"/></svg></button>
+        <div class="breadcrumb">Không gian học tập <span aria-hidden="true">/</span> <strong id="studentBreadcrumb">Tổng quan</strong></div>
+        <div class="topbar-actions">
+          <label class="select-wrap" id="schoolPickerWrap" hidden>
+            <span class="sr-only">Chọn trường</span>
+            <select id="schoolSelect" aria-label="Chọn trường"></select>
+          </label>
+          <label class="select-wrap">
+            <span class="sr-only">Chọn năm học</span>
+            <select id="yearSelect" aria-label="Chọn năm học"></select>
+          </label>
+          <button id="refreshButton" class="icon-button" type="button" aria-label="Làm mới dữ liệu" title="Làm mới"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        </div>
+      </header>
+      <div id="demoBanner" class="demo-banner" hidden>Bản demo</div>
+      <div id="portalNotice" class="portal-notice" role="status" aria-live="polite" hidden></div>
+      <section id="studentWorkspace" hidden>
+        <section id="studentWelcome" class="welcome-card">
+          <div>
+            <p class="eyebrow">Không gian học tập của bạn</p>
+            <h1>Chào <span id="studentName">bạn</span></h1>
+            <p id="studentClass" class="welcome-meta"></p>
+          </div>
+          <div class="welcome-year"><span>Năm học</span><strong id="welcomeYear"></strong></div>
+        </section>
+        <section id="viewContent" aria-live="polite"></section>
+      </section>
+      <footer class="portal-footer">Nếu thông tin lớp, bài tập hoặc điểm chưa đúng, hãy liên hệ giáo viên phụ trách.</footer>
+    </main>
+  </div>
 </body>
 </html>
