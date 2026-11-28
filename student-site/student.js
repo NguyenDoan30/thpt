@@ -11,6 +11,7 @@
   const loginError = $('#loginError');
   const compactLayout = window.matchMedia('(max-width: 960px)');
   const weekdays = ['Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+  const demoYears = ['2028-2029','2027-2028','2026-2027'];
   const authUnavailable = 'Chưa kết nối được dịch vụ đăng nhập. Thử lại hoặc chọn “Xem bản demo”.';
   let authReady = null, authAttempt = 0;
   let client = null, session = null, schools = [], ownerId = '', portal = null;
@@ -29,6 +30,12 @@
   function yearLabel(value){
     const parts=String(value||'').split('-');
     return parts.length===2 ? 'Năm học '+parts[0]+' – '+parts[1] : String(value||'');
+  }
+  function showYearOptions(years){
+    const select=$('#yearSelect');
+    select.innerHTML=years.map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
+    select.value=selectedYear;
+    select.disabled=!years.length;
   }
   function dateLabel(value){
     const parts=String(value||'').split('-');
@@ -115,26 +122,25 @@
     const ticket=++requestNo;
     showWorkspace();
     showLoading('Đang tìm hồ sơ học sinh…');
+    showYearOptions([]);
     try{
       const rows=await rpc('list_student_schools',{});
       if(ticket!==requestNo)return;
-      schools=Array.isArray(rows)?rows.filter(row=>row&&typeof row.owner_id==='string'&&Array.isArray(row.years)): [];
+      schools=Array.isArray(rows)?rows.filter(row=>row&&typeof row.owner_id==='string'&&Array.isArray(row.years)&&row.years.length): [];
       if(!schools.length){
         ownerId='';portal=null;
         $('#schoolPickerWrap').hidden=true;
         $('#schoolName').textContent='Cổng học sinh';
-        notify('Tài khoản này chưa được gắn với hồ sơ học sinh. Nhà trường cần tạo tài khoản, nhập đúng email vào hồ sơ học sinh và chạy SQL cổng học sinh.',true);
+        notify('Chưa có năm học nào để hiển thị cho tài khoản này. Hãy liên hệ nhà trường để kiểm tra hồ sơ học sinh.',true);
         $('#viewContent').innerHTML='';
         return;
       }
       ownerId=schools.some(row=>row.owner_id===preferredOwner)?preferredOwner:schools[0].owner_id;
       const selected=currentSchool();
-      selectedYear=selected.current&&selected.years.includes(selected.current)?selected.current:(selected.years[0]||'');
+      selectedYear=selected.years[0];
       $('#schoolPickerWrap').hidden=schools.length<2;
       $('#schoolSelect').innerHTML=schools.map(row=>'<option value="'+esc(row.owner_id)+'">'+esc(row.school&&row.school.name||'Trường học')+'</option>').join('');
       $('#schoolSelect').value=ownerId;
-      $('#yearSelect').innerHTML=(selected.years||[]).map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
-      $('#yearSelect').value=selectedYear;
       $('#schoolName').textContent=selected.school&&selected.school.name||'Cổng học sinh';
       await loadPortal(ownerId,selectedYear,ticket);
     }catch(error){
@@ -147,13 +153,25 @@
     if(demoMode)return;
     const ticket=parentTicket||++requestNo;
     ownerId=owner;selectedYear=year;
+    const school=currentSchool();
     showLoading('Đang tải lịch học và bài tập…');
     try{
-      const data=await rpc('get_student_portal',{p_owner_id:ownerId,p_year:selectedYear||null});
-      if(ticket!==requestNo)return;
-      if(!data||!data.student||!data.class)throw new Error('invalid_student_portal');
-      portal=data;
-      renderPortal();
+      for(let targetYear=year;targetYear;targetYear=school.years[0]){
+        const data=await rpc('get_student_portal',{p_owner_id:owner,p_year:targetYear});
+        if(ticket!==requestNo)return;
+        if(!data||!data.student||!data.class)throw new Error('invalid_student_portal');
+        if(data.class.status!=='Đã tốt nghiệp'){
+          selectedYear=targetYear;
+          portal={...data,years:(data.years||school.years).filter(availableYear=>school.years.includes(availableYear))};
+          renderPortal();
+          return;
+        }
+        // Older servers still list school-year copies of archived rosters.
+        school.years=school.years.filter(availableYear=>availableYear!==targetYear);
+      }
+      selectedYear='';portal=null;
+      showYearOptions([]);
+      notify('Hồ sơ đã tốt nghiệp. Chưa có dữ liệu các năm đã học để hiển thị.',false);
     }catch(error){
       if(ticket!==requestNo)return;
       portal=null;
@@ -169,9 +187,9 @@
     $('#schoolName').textContent=portal.school&&portal.school.name||'Cổng học sinh';
     $('#studentName').textContent=fullName||'bạn';
     $('#studentClass').textContent=(portal.class.name||'Lớp chưa rõ')+(portal.class.grade?' · '+portal.class.grade:'');
-    $('#welcomeYear').textContent=yearLabel(portal.current||selectedYear);
-    $('#yearSelect').innerHTML=(portal.years||[]).map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
-    $('#yearSelect').value=portal.current||selectedYear;
+    selectedYear=portal.current||selectedYear;
+    $('#welcomeYear').textContent=yearLabel(selectedYear);
+    showYearOptions(portal.years||[]);
     if(sidebar){
       $('#studentWelcome').hidden=activeView!=='home';
       $('#studentNavLabel').hidden=false;
@@ -258,13 +276,15 @@
       '<section class="surface"><div class="surface-head"><h3>Bài tập và kiểm tra gần đây</h3><button class="button button-secondary" type="button" data-action="view-homework">Xem tất cả</button></div>'+homeworkPanel(work.slice(0,3),'Chưa có bài được giao','Khi giáo viên giao bài, nội dung sẽ xuất hiện ở đây.')+'</section>'+
       '<section class="surface"><div class="surface-head"><h3>Điểm gần đây</h3><button class="button button-secondary" type="button" data-action="view-grades">Xem điểm</button></div>'+gradesPanel()+'</section>';
   }
-  function makeDemo(){
+  function makeDemo(year='2026-2027'){
     const demoStudentId='demo-student-01';
+    const start=year.slice(0,4);
+    const grade=10+Number(start)-2026;
     return {
       school:{name:'THPT Lê Quý Đôn'},
       student:{id:demoStudentId,fullName:'Nguyễn Minh An'},
-      class:{id:'demo-10a1',name:'10A1',grade:'Khối 10',status:'Đang hoạt động',teacher:'Hoàng Ngọc Mai'},
-      years:['2026-2027','2025-2026'],current:'2026-2027',
+      class:{id:'demo-10a1',name:grade+'A1',grade:'Khối '+grade,status:'Đang hoạt động',teacher:'Hoàng Ngọc Mai'},
+      years:demoYears,current:year,
       schedule:[
         {day:1,period:1,subject:'Toán',teacher:'Võ Thành Long'},
         {day:1,period:2,subject:'Ngữ văn',teacher:'Nguyễn Thị Thu Hà'},
@@ -276,13 +296,13 @@
         {day:5,period:1,subject:'Lịch sử',teacher:'Phạm Quốc Bảo'}
       ],
       homework:[
-        {id:'demo-homework-1',type:'assignment',subject:'Toán',title:'Ôn tập phương trình bậc nhất',instructions:'Hoàn thành bài 1 đến bài 5 trong vở bài tập.',dueDate:'2026-11-30',resourceUrl:'',attachments:[]},
-        {id:'demo-test-1',type:'online_test',subject:'Tiếng Anh',title:'Kiểm tra từ vựng Unit 4',instructions:'Làm bài kiểm tra theo liên kết giáo viên gửi.',dueDate:'2026-12-02',resourceUrl:'https://example.com',attachments:[]}
+        {id:'demo-homework-1',type:'assignment',subject:'Toán',title:'Ôn tập phương trình bậc nhất',instructions:'Hoàn thành bài 1 đến bài 5 trong vở bài tập.',dueDate:start+'-11-30',resourceUrl:'',attachments:[]},
+        {id:'demo-test-1',type:'online_test',subject:'Tiếng Anh',title:'Kiểm tra từ vựng Unit 4',instructions:'Làm bài kiểm tra theo liên kết giáo viên gửi.',dueDate:start+'-12-02',resourceUrl:'https://example.com',attachments:[]}
       ],
       grades:[
-        {id:'demo-grade-1',subject:'Toán',title:'Kiểm tra thường xuyên',score:8.5,updatedAt:'2026-11-18T08:00:00Z'},
-        {id:'demo-grade-2',subject:'Ngữ văn',title:'Bài viết số 1',score:9,updatedAt:'2026-11-16T08:00:00Z'},
-        {id:'demo-grade-3',subject:'Tiếng Anh',title:'Kiểm tra từ vựng',score:7.5,updatedAt:'2026-11-15T08:00:00Z'}
+        {id:'demo-grade-1',subject:'Toán',title:'Kiểm tra thường xuyên',score:8.5,updatedAt:start+'-11-18T08:00:00Z'},
+        {id:'demo-grade-2',subject:'Ngữ văn',title:'Bài viết số 1',score:9,updatedAt:start+'-11-16T08:00:00Z'},
+        {id:'demo-grade-3',subject:'Tiếng Anh',title:'Kiểm tra từ vựng',score:7.5,updatedAt:start+'-11-15T08:00:00Z'}
       ]
     };
   }
@@ -415,28 +435,25 @@
     authAttempt++;requestNo++;
     setLoginBusy('');
     demoMode=true;session=null;schools=[];ownerId='';portal=makeDemo();selectedYear=portal.current;activeView='home';
-    $('#schoolPickerWrap').hidden=true;$('#schoolName').textContent=portal.school.name;
-    $('#yearSelect').innerHTML=portal.years.map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
-    $('#yearSelect').value=selectedYear;
-    showWorkspace();$('#studentWorkspace').hidden=false;renderPortal();
+    $('#schoolPickerWrap').hidden=true;
+    renderPortal();
   });
   $('#schoolSelect').addEventListener('change',()=>{
     const school=schools.find(item=>item.owner_id===$('#schoolSelect').value);
     if(!school)return;
     ownerId=school.owner_id;
     $('#schoolName').textContent=school.school&&school.school.name||'Cổng học sinh';
-    $('#yearSelect').innerHTML=school.years.map(year=>'<option value="'+esc(year)+'">'+esc(yearLabel(year))+'</option>').join('');
-    selectedYear=school.current&&school.years.includes(school.current)?school.current:(school.years[0]||'');
-    $('#yearSelect').value=selectedYear;
+    selectedYear=school.years[0]||'';
+    showYearOptions([]);
     loadPortal(ownerId,selectedYear);
   });
   $('#yearSelect').addEventListener('change',()=>{
     selectedYear=$('#yearSelect').value;
-    if(demoMode){portal.current=selectedYear;renderPortal();return}
+    if(demoMode){portal=makeDemo(selectedYear);renderPortal();return}
     loadPortal(ownerId,selectedYear);
   });
   $('#refreshButton').addEventListener('click',()=>{
-    if(demoMode){portal=makeDemo();renderPortal();return}
+    if(demoMode){portal=makeDemo(selectedYear);renderPortal();return}
     if(session)loadSchools(ownerId);
   });
   $('#signOutButton').addEventListener('click',async()=>{

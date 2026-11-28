@@ -3,6 +3,28 @@
 -- direct client access to workspace, gradebook, or homework tables is granted.
 begin;
 
+create or replace function public.student_portal_eligible_years(p_years jsonb, p_confirmed_email text)
+returns table (school_year text) language sql stable set search_path = ''
+as $function$
+  select yr.key
+  from pg_catalog.jsonb_each(coalesce(p_years, '{}'::jsonb)) yr
+  where exists (
+    select 1
+    from pg_catalog.jsonb_array_elements(coalesce(yr.value -> 'studentProfiles', '[]'::jsonb)) profile
+    where pg_catalog.lower(pg_catalog.btrim(coalesce(profile ->> 'email', ''))) = p_confirmed_email
+      and coalesce(profile ->> 'isSample', 'false') <> 'true'
+      and coalesce(profile ->> 'id', '') not like 'sample-%'
+      and (
+        select (c ->> 'status') is distinct from 'Đã tốt nghiệp'
+        from pg_catalog.jsonb_array_elements(coalesce(yr.value -> 'classes', '[]'::jsonb)) c
+        where c ->> 'id' = profile ->> 'classId'
+        limit 1
+      )
+  );
+$function$;
+alter function public.student_portal_eligible_years(jsonb, text) owner to postgres;
+revoke all on function public.student_portal_eligible_years(jsonb, text) from public, anon, authenticated;
+
 create or replace function public.list_student_schools()
 returns jsonb language plpgsql security definer set search_path = ''
 as $function$
@@ -40,17 +62,7 @@ begin
             then w.payload ->> 'current'
           else pg_catalog.max(y.school_year)
         end as current_year
-      from (
-        select yr.key as school_year
-        from pg_catalog.jsonb_each(coalesce(w.payload -> 'years', '{}'::jsonb)) yr
-        where exists (
-          select 1
-          from pg_catalog.jsonb_array_elements(coalesce(yr.value -> 'studentProfiles', '[]'::jsonb)) profile
-          where pg_catalog.lower(pg_catalog.btrim(coalesce(profile ->> 'email', ''))) = v_email
-            and coalesce(profile ->> 'isSample', 'false') <> 'true'
-            and coalesce(profile ->> 'id', '') not like 'sample-%'
-        )
-      ) y
+      from public.student_portal_eligible_years(w.payload -> 'years', v_email) y
     ) matched
     where pg_catalog.jsonb_array_length(matched.years) > 0;
   return v_result;
@@ -90,16 +102,9 @@ begin
     raise exception using errcode = '42501', message = 'student_access_denied';
   end if;
 
-  select coalesce(pg_catalog.jsonb_agg(yr.key order by yr.key desc), '[]'::jsonb)
+  select coalesce(pg_catalog.jsonb_agg(y.school_year order by y.school_year desc), '[]'::jsonb)
     into v_years
-    from pg_catalog.jsonb_each(coalesce(v_workspace.payload -> 'years', '{}'::jsonb)) yr
-    where exists (
-      select 1
-      from pg_catalog.jsonb_array_elements(coalesce(yr.value -> 'studentProfiles', '[]'::jsonb)) profile
-      where pg_catalog.lower(pg_catalog.btrim(coalesce(profile ->> 'email', ''))) = v_email
-        and coalesce(profile ->> 'isSample', 'false') <> 'true'
-        and coalesce(profile ->> 'id', '') not like 'sample-%'
-    );
+    from public.student_portal_eligible_years(v_workspace.payload -> 'years', v_email) y;
   if pg_catalog.jsonb_array_length(v_years) = 0 then
     raise exception using errcode = '42501', message = 'student_access_denied';
   end if;
