@@ -66,6 +66,10 @@ Hồ sơ học sinh đã tạo trước đây chưa có email; nhà trường c�
 
 Mục **Trang cá nhân** hiển thị tên, email đăng nhập, trường, lớp, năm học và giáo viên chủ nhiệm của học sinh. Thông tin hồ sơ do nhà trường quản lý. Trong **Cài đặt web**, học sinh có thể chọn giao diện sáng/tối/theo thiết bị, cỡ chữ và giảm chuyển động, hoặc khôi phục mặc định. Các lựa chọn giao diện chỉ lưu trên trình duyệt hiện tại, áp dụng cả ở bản demo và không thay đổi dữ liệu học tập. Không cần chạy thêm SQL cho tính năng này.
 
+Trong **Trang cá nhân → Đổi mật khẩu**, học sinh phải nhập mật khẩu cũ và nhập mật khẩu mới hai lần giống nhau. Mật khẩu mới có ít nhất 8 ký tự và khác mật khẩu cũ; Supabase vẫn kiểm tra chính sách mật khẩu của dự án. Website xác minh mật khẩu cũ bằng một phiên Auth tạm chỉ lưu trong bộ nhớ, kiểm tra đúng ID học sinh rồi mới cập nhật mật khẩu trên phiên đã xác minh, kèm `current_password`. Phiên tạm được đóng bằng `signOut({scope:'local'})`. Sau khi đổi thành công, học sinh đăng nhập lại bằng mật khẩu mới. Mật khẩu không được ghi vào localStorage, dữ liệu hồ sơ hay log. Bản demo hiển thị biểu mẫu bị khóa và không gửi yêu cầu đổi mật khẩu.
+
+Chạy `node --test tests/student-password.cjs` để kiểm tra xác nhận mật khẩu, chặn mật khẩu cũ sai, thay đổi tài khoản trong lúc xác minh, lỗi máy chủ và thu hồi phiên tạm. Các kiểm thử dùng Auth giả lập, không thay đổi mật khẩu tài khoản thật. API sử dụng theo [hướng dẫn Supabase](https://supabase.com/docs/guides/auth/passwords#verifying-the-current-password).
+
 ## Tính năng
 
 - Thêm, sửa, xóa lớp; kiểm tra sĩ số từ 0 đến 60 học sinh.

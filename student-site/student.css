@@ -253,6 +253,19 @@ svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; s
 .setting-checkbox { width: 24px; height: 24px; margin: 10px; flex: none; accent-color: #285b51; cursor: pointer; }
 .settings-footer { padding-top: 20px; }
 .settings-status { min-height: 1.5em; margin: 12px 0 0; color: var(--muted); font-size: .875rem; overflow-wrap: anywhere; }
+.password-card { grid-column: 1 / -1; }
+.password-form { max-width: 560px; margin-top: 18px; }
+.password-form fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.password-form label { margin-top: 8px; font-size: .875rem; font-weight: 700; }
+.password-form input { width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); font-size: 1rem; }
+.password-form input[aria-invalid="true"] { border-color: #b44f40; }
+.password-form button { justify-self: start; margin-top: 16px; }
+.password-form .form-message { min-height: 1.5em; margin-top: 12px; font-size: .875rem; }
+.password-form fieldset:disabled { opacity: .65; }
+.password-form :disabled { cursor: not-allowed; }
+.password-form[aria-busy="true"] :disabled { cursor: wait; }
+.password-hint { margin: 0; color: var(--muted); font-size: .875rem; }
+.success-message { margin: 0; color: #285b51; font-size: .875rem; }
 input:focus-visible, select:focus-visible { outline: 2px solid #36715f; outline-offset: 3px; }
 
 /* Keep the existing green-and-gold identity in both color schemes. */
@@ -278,6 +291,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid #36715f; outline-
 :root[data-theme="dark"] :is(.tag.test, .stat-icon.gold, .demo-banner, .portal-notice) { background: #3b321f; color: #f0d399; border-color: #75603a; }
 :root[data-theme="dark"] .portal-notice.error { background: #402722; color: #ffc3b8; border-color: #875349; }
 :root[data-theme="dark"] .form-message { color: #ffc3b8; }
+:root[data-theme="dark"] .success-message { color: #b5e3c8; }
 :root[data-theme="dark"] :is(.file-link, .resource-link, .empty-state) { background: #172820; color: var(--ink); }
 :root[data-theme="dark"] :is(.button-secondary, .icon-button, .file-link, .resource-link):hover { background: var(--soft); }
 :root[data-theme="dark"] :is(button, a, input, select):focus-visible { outline-color: #e4ad5a; }

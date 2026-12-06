@@ -16,6 +16,7 @@
   let authReady = null, authAttempt = 0;
   let client = null, session = null, schools = [], ownerId = '', portal = null;
   let selectedYear = '', activeView = 'home', demoMode = false, requestNo = 0;
+  let passwordBusy = false;
   const preferenceKey = 'student-portal.preferences.v1';
   const defaultPreferences = {theme:'system',textSize:'standard',reduceMotion:false};
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -111,12 +112,15 @@
     }
   }
   function showLogin(message){
+    authAttempt++;
     setMenu(false,false);
     demoMode=false;portal=null;session=null;
     activeView='home';
     $('#viewContent').replaceChildren();
     $('#portalApp').hidden=true;$('#loginScreen').hidden=false;
     loginError.textContent=message||'';
+    $('#loginSuccess').hidden=true;
+    $('#loginSuccess').textContent='';
     if(sidebar){
       $('#schoolName').textContent='Cổng học sinh';
       $('#studentAccountName').textContent='Học sinh';
@@ -321,7 +325,91 @@
         '<div class="setting-row"><div><label for="textSizePreference">Cỡ chữ</label><p id="textSizeHelp">Điều chỉnh chữ trên toàn bộ cổng học sinh.</p></div><select id="textSizePreference" data-preference="textSize" aria-describedby="textSizeHelp">'+options([['standard','Tiêu chuẩn'],['large','Lớn'],['extra-large','Rất lớn']],preferences.textSize)+'</select></div>'+
         '<div class="setting-row"><div><label for="motionPreference">Giảm chuyển động</label><p id="motionHelp">Hạn chế hiệu ứng khi mở menu. Luôn tôn trọng cài đặt giảm chuyển động của thiết bị.</p></div><input id="motionPreference" class="setting-checkbox" type="checkbox" data-preference="reduceMotion" aria-describedby="motionHelp"'+(preferences.reduceMotion?' checked':'')+'></div>'+
         '<div class="settings-footer"><button class="button button-secondary" type="button" data-action="reset-preferences">Khôi phục mặc định</button><p id="preferencesStatus" class="settings-status" role="status" aria-live="polite"></p></div>'+
-      '</section></div>';
+      '</section>'+passwordPanel()+'</div>';
+  }
+  function passwordPanel(){
+    const disabled=demoMode||!session?.user?.email;
+    return '<section class="surface password-card" aria-labelledby="passwordTitle">'+
+      '<div class="surface-head"><h3 id="passwordTitle">Đổi mật khẩu</h3></div>'+
+      '<p id="passwordHelp" class="settings-intro">'+(disabled?'Đăng nhập bằng tài khoản thật để đổi mật khẩu. Bản demo không có mật khẩu.':'Nhập đúng mật khẩu cũ và xác nhận mật khẩu mới hai lần. Sau khi đổi, bạn sẽ đăng nhập lại bằng mật khẩu mới.')+'</p>'+
+      '<form id="changePasswordForm" class="password-form" aria-describedby="passwordHelp" novalidate>'+
+        '<fieldset'+(disabled||passwordBusy?' disabled':'')+'><legend class="sr-only">Thông tin đổi mật khẩu</legend>'+
+          '<label for="currentPassword">Mật khẩu cũ</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required aria-describedby="passwordMessage">'+
+          '<label for="newPassword">Mật khẩu mới</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" required aria-describedby="newPasswordHelp passwordMessage">'+
+          '<p id="newPasswordHelp" class="password-hint">Ít nhất 8 ký tự và khác mật khẩu cũ.</p>'+
+          '<label for="confirmPassword">Nhập lại mật khẩu mới</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required aria-describedby="passwordMessage">'+
+          '<button class="button button-primary" type="submit">Đổi mật khẩu</button>'+
+        '</fieldset><p id="passwordMessage" class="form-message" role="alert" aria-live="polite"></p>'+
+      '</form></section>';
+  }
+  function passwordError(error){
+    const code=error?.code||'';
+    if(code==='current_required')return 'Vui lòng nhập mật khẩu cũ.';
+    if(code==='new_required')return 'Vui lòng nhập mật khẩu mới.';
+    if(code==='confirmation_required')return 'Vui lòng nhập lại mật khẩu mới để xác nhận.';
+    if(code==='password_mismatch')return 'Hai lần nhập mật khẩu mới chưa trùng nhau.';
+    if(code==='password_too_short')return 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+    if(code==='same_password')return 'Mật khẩu mới phải khác mật khẩu cũ.';
+    if(['invalid_credentials','current_password_mismatch','current_password_required'].includes(code))return 'Mật khẩu cũ chưa đúng. Vui lòng kiểm tra và nhập lại.';
+    if(code==='weak_password')return 'Mật khẩu mới chưa đáp ứng yêu cầu bảo mật của nhà trường. Hãy dùng mật khẩu dài hơn, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
+    if(['over_request_rate_limit','over_email_send_rate_limit','too_many_requests'].includes(code)||error?.status===429)return 'Bạn đã thử quá nhiều lần. Vui lòng chờ một lúc rồi thử lại.';
+    if(['session_changed','session_not_found','refresh_token_not_found','reauthentication_needed','reauthentication_not_valid','email_not_confirmed'].includes(code))return 'Phiên xác thực đã thay đổi hoặc cần xác minh thêm. Hãy đăng nhập lại rồi thử đổi mật khẩu.';
+    if(code==='password_update_unconfirmed')return 'Chưa xác nhận được kết quả đổi mật khẩu. Hãy đăng nhập lại để kiểm tra trước khi thử tiếp.';
+    return 'Chưa đổi được mật khẩu. Kiểm tra kết nối rồi thử lại; nếu vẫn gặp lỗi, hãy liên hệ nhà trường.';
+  }
+  async function submitPasswordChange(form){
+    if(passwordBusy)return;
+    const message=form.querySelector('#passwordMessage');
+    const fields=form.querySelector('fieldset');
+    const button=form.querySelector('button[type="submit"]');
+    const current=form.querySelector('#currentPassword');
+    const next=form.querySelector('#newPassword');
+    const confirmation=form.querySelector('#confirmPassword');
+    message.textContent='';
+    form.querySelectorAll('input').forEach(input=>input.removeAttribute('aria-invalid'));
+    if(demoMode||!session?.user?.email||!client){message.textContent='Vui lòng đăng nhập bằng tài khoản thật để đổi mật khẩu.';return}
+    if(!window.StudentPassword){message.textContent='Chưa tải được chức năng đổi mật khẩu. Hãy tải lại trang rồi thử lại.';return}
+    const userId=session.user.id,email=session.user.email,attempt=authAttempt;
+    const sameAccount=()=>!demoMode&&session?.user?.id===userId&&authAttempt===attempt;
+    try{window.StudentPassword.validate(current.value,next.value,confirmation.value)}
+    catch(error){
+      message.textContent=passwordError(error);
+      const input=form.querySelector('#'+error.field);
+      if(input){input.setAttribute('aria-invalid','true');input.focus()}
+      return;
+    }
+    passwordBusy=true;fields.disabled=true;form.setAttribute('aria-busy','true');
+    button.textContent='Đang xác minh và đổi mật khẩu…';
+    try{
+      await window.StudentPassword.change({
+        currentPassword:current.value,newPassword:next.value,confirmation:confirmation.value,email,userId,
+        isCurrent:()=>sameAccount()&&form.isConnected,
+        createVerifier:()=>window.supabase.createClient(window.SCHOOL_AUTH_CONFIG.supabaseUrl,window.SCHOOL_AUTH_CONFIG.publishableKey,{
+          auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'student-password-verification'}
+        })
+      });
+      form.reset();
+      if(sameAccount()){
+        // Password updates invalidate other sessions; return to a clean login.
+        try{await client.auth.signOut({scope:'local'})}catch(error){}
+        requestNo++;schools=[];ownerId='';showLogin('');
+        $('#loginPassword').value='';
+        $('#loginSuccess').textContent='Đổi mật khẩu thành công. Hãy đăng nhập lại bằng mật khẩu mới.';
+        $('#loginSuccess').hidden=false;
+        $('#loginPassword').focus();
+      }
+    }catch(error){
+      if(form.isConnected&&sameAccount()){
+        message.textContent=passwordError(error);
+        if(['invalid_credentials','current_password_mismatch','current_password_required'].includes(error?.code))current.setAttribute('aria-invalid','true');
+      }
+    }finally{
+      current.value='';next.value='';confirmation.value='';
+      passwordBusy=false;fields.disabled=demoMode||!session?.user?.email;
+      form.removeAttribute('aria-busy');button.textContent='Đổi mật khẩu';
+      const visibleForm=$('#changePasswordForm');
+      if(visibleForm)visibleForm.querySelector('fieldset').disabled=demoMode||!session?.user?.email;
+    }
   }
   function renderView(){
     if(activeView==='profile')return profilePanel();
@@ -487,12 +575,18 @@
     else return;
     savePreferences();
   });
+  $('#viewContent').addEventListener('submit',event=>{
+    if(event.target.id!=='changePasswordForm')return;
+    event.preventDefault();
+    submitPasswordChange(event.target);
+  });
   $('#loginForm').addEventListener('submit',async event=>{
     event.preventDefault();
     if(loginButton.disabled)return;
     const attempt=++authAttempt;
     const email=$('#loginEmail').value.trim(),password=$('#loginPassword').value;
     loginError.textContent='';
+    $('#loginSuccess').hidden=true;
     setLoginBusy(client?'Đang đăng nhập…':'Đang kết nối…');
     let authClient;
     try{

@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="student.css?v=profile-1">
+  <link rel="stylesheet" href="student.css?v=password-1">
   <script src="../auth-config.js" defer></script>
-  <script src="student.js?v=profile-1" defer></script>
+  <script src="student-password.js?v=1" defer></script>
+  <script src="student.js?v=password-1" defer></script>
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -41,6 +42,7 @@
         <label for="loginPassword">Mật khẩu</label>
         <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Mật khẩu được nhà trường cấp">
         <p id="loginError" class="form-message" role="alert" aria-live="polite"></p>
+        <p id="loginSuccess" class="success-message" role="status" hidden></p>
         <button id="loginButton" class="button button-primary button-wide" type="submit" disabled>Đăng nhập</button>
       </form>
       <div class="login-divider"><span>hoặc</span></div>
