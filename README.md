@@ -64,6 +64,8 @@ Thiết lập một lần:
 
 Hồ sơ học sinh đã tạo trước đây chưa có email; nhà trường cần thêm email cho từng học sinh muốn cấp tài khoản. Khi tạo năm học mới bằng chức năng chuyển tiếp, email đi cùng hồ sơ học sinh. Nếu thay đổi email tài khoản, cần cập nhật cả Supabase Auth và hồ sơ học sinh.
 
+Mục **Trang cá nhân** hiển thị tên, email đăng nhập, trường, lớp, năm học và giáo viên chủ nhiệm của học sinh. Thông tin hồ sơ do nhà trường quản lý. Trong **Cài đặt web**, học sinh có thể chọn giao diện sáng/tối/theo thiết bị, cỡ chữ và giảm chuyển động, hoặc khôi phục mặc định. Các lựa chọn giao diện chỉ lưu trên trình duyệt hiện tại, áp dụng cả ở bản demo và không thay đổi dữ liệu học tập. Không cần chạy thêm SQL cho tính năng này.
+
 ## Tính năng
 
 - Thêm, sửa, xóa lớp; kiểm tra sĩ số từ 0 đến 60 học sinh.

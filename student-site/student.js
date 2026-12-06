@@ -16,6 +16,40 @@
   let authReady = null, authAttempt = 0;
   let client = null, session = null, schools = [], ownerId = '', portal = null;
   let selectedYear = '', activeView = 'home', demoMode = false, requestNo = 0;
+  const preferenceKey = 'student-portal.preferences.v1';
+  const defaultPreferences = {theme:'system',textSize:'standard',reduceMotion:false};
+  const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+  let preferences = readPreferences();
+
+  function readPreferences(){
+    try{
+      const saved=JSON.parse(localStorage.getItem(preferenceKey));
+      return {
+        theme:['system','light','dark'].includes(saved?.theme)?saved.theme:defaultPreferences.theme,
+        textSize:['standard','large','extra-large'].includes(saved?.textSize)?saved.textSize:defaultPreferences.textSize,
+        reduceMotion:saved?.reduceMotion===true
+      };
+    }catch(error){return {...defaultPreferences}}
+  }
+  function applyPreferences(){
+    const root=document.documentElement;
+    root.dataset.theme=preferences.theme==='system'?(systemTheme.matches?'dark':'light'):preferences.theme;
+    root.dataset.textSize=preferences.textSize;
+    root.dataset.reduceMotion=String(preferences.reduceMotion);
+  }
+  function savePreferences(reset=false){
+    applyPreferences();
+    const status=$('#preferencesStatus');
+    try{
+      if(reset)localStorage.removeItem(preferenceKey);
+      else localStorage.setItem(preferenceKey,JSON.stringify(preferences));
+      if(status)status.textContent=reset?'Đã khôi phục cài đặt mặc định.':'Đã lưu cài đặt trên trình duyệt này.';
+    }catch(error){
+      if(status)status.textContent='Đã áp dụng cho lần mở này. Trình duyệt không cho phép lưu cài đặt.';
+    }
+  }
+  applyPreferences();
+  systemTheme.addEventListener('change',()=>{if(preferences.theme==='system')applyPreferences()});
 
   function esc(value){
     return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -80,6 +114,7 @@
     setMenu(false,false);
     demoMode=false;portal=null;session=null;
     activeView='home';
+    $('#viewContent').replaceChildren();
     $('#portalApp').hidden=true;$('#loginScreen').hidden=false;
     loginError.textContent=message||'';
     if(sidebar){
@@ -260,7 +295,36 @@
     const rows=grades.map(item=>'<tr><td>'+esc(item.subject||'')+'</td><td>'+esc(item.title||'Đánh giá')+'</td><td class="grade-score">'+(item.score==null?'Chưa nhập':esc(Number(item.score).toLocaleString('vi-VN',{maximumFractionDigits:1})))+'</td><td>'+esc(dateLabel(String(item.updatedAt||'').slice(0,10)))+'</td></tr>').join('');
     return '<section class="surface"><div class="schedule-wrap"><table class="grade-table"><thead><tr><th>Môn học</th><th>Bài đánh giá</th><th>Điểm</th><th>Cập nhật</th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';
   }
+  function profilePanel(){
+    const fullName=String(portal.student.fullName||'Học sinh').trim();
+    const initials=fullName.split(/\s+/).slice(-2).map(name=>name[0]||'').join('').toLocaleUpperCase('vi');
+    const email=demoMode?'Chưa có email trong bản demo':session?.user?.email||'Chưa có thông tin';
+    const details=[
+      ['Email đăng nhập',email],
+      ['Trường học',portal.school?.name||'Chưa có thông tin'],
+      ['Lớp học',(portal.class.name||'Chưa có thông tin')+(portal.class.grade?' · '+portal.class.grade:'')],
+      ['Năm học',yearLabel(selectedYear)],
+      ['Giáo viên chủ nhiệm',portal.class.teacher||'Chưa có thông tin'],
+      ['Tài khoản',demoMode?'Hồ sơ dùng thử':'Học sinh']
+    ];
+    const options=(items,value)=>items.map(([key,label])=>'<option value="'+key+'"'+(key===value?' selected':'')+'>'+label+'</option>').join('');
+    return heading('Trang cá nhân','Thông tin của bạn và cách bạn muốn sử dụng cổng học sinh.')+
+      '<div class="profile-layout"><section class="surface profile-card" aria-labelledby="profileInfoTitle">'+
+        '<div class="surface-head"><h3 id="profileInfoTitle">Thông tin cá nhân</h3></div>'+
+        '<div class="profile-identity"><div class="profile-avatar" aria-hidden="true">'+esc(initials)+'</div><div><h4>'+esc(fullName)+'</h4><span class="pill">'+(demoMode?'Hồ sơ mẫu':'Học sinh')+'</span></div></div>'+
+        '<dl class="profile-details">'+details.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'+
+        '<p class="profile-note">'+(demoMode?'Bạn đang xem thông tin giả lập để trải nghiệm cổng học sinh.':'Thông tin do nhà trường quản lý. Nếu cần cập nhật, hãy liên hệ giáo viên chủ nhiệm.')+'</p></section>'+
+      '<section class="surface preferences-card" aria-labelledby="preferencesTitle">'+
+        '<div class="surface-head"><h3 id="preferencesTitle">Cài đặt web</h3></div>'+
+        '<p class="settings-intro">Tùy chỉnh giao diện cho bạn. Cài đặt được lưu riêng trên trình duyệt này.</p>'+
+        '<div class="setting-row"><div><label for="themePreference">Giao diện</label><p id="themeHelp">Chọn chế độ sáng, tối hoặc theo thiết bị.</p></div><select id="themePreference" data-preference="theme" aria-describedby="themeHelp">'+options([['system','Theo thiết bị'],['light','Sáng'],['dark','Tối']],preferences.theme)+'</select></div>'+
+        '<div class="setting-row"><div><label for="textSizePreference">Cỡ chữ</label><p id="textSizeHelp">Điều chỉnh chữ trên toàn bộ cổng học sinh.</p></div><select id="textSizePreference" data-preference="textSize" aria-describedby="textSizeHelp">'+options([['standard','Tiêu chuẩn'],['large','Lớn'],['extra-large','Rất lớn']],preferences.textSize)+'</select></div>'+
+        '<div class="setting-row"><div><label for="motionPreference">Giảm chuyển động</label><p id="motionHelp">Hạn chế hiệu ứng khi mở menu. Luôn tôn trọng cài đặt giảm chuyển động của thiết bị.</p></div><input id="motionPreference" class="setting-checkbox" type="checkbox" data-preference="reduceMotion" aria-describedby="motionHelp"'+(preferences.reduceMotion?' checked':'')+'></div>'+
+        '<div class="settings-footer"><button class="button button-secondary" type="button" data-action="reset-preferences">Khôi phục mặc định</button><p id="preferencesStatus" class="settings-status" role="status" aria-live="polite"></p></div>'+
+      '</section></div>';
+  }
   function renderView(){
+    if(activeView==='profile')return profilePanel();
     const work=homeworkItems();
     if(activeView==='schedule')return heading('Thời khóa biểu của tôi','Lịch học của lớp '+(portal.class.name||'')+' · '+yearLabel(selectedYear))+schedulePanel(false);
     if(activeView==='homework'){
@@ -405,6 +469,23 @@
     if(!button)return;
     if(button.dataset.action==='view-homework')selectView('homework',true);
     if(button.dataset.action==='download')downloadAttachment(button);
+    if(button.dataset.action==='reset-preferences'){
+      preferences={...defaultPreferences};
+      $('#themePreference').value=preferences.theme;
+      $('#textSizePreference').value=preferences.textSize;
+      $('#motionPreference').checked=preferences.reduceMotion;
+      savePreferences(true);
+    }
+  });
+  $('#viewContent').addEventListener('change',event=>{
+    const control=event.target.closest('[data-preference]');
+    if(!control)return;
+    const key=control.dataset.preference;
+    if(key==='theme'&&['system','light','dark'].includes(control.value))preferences.theme=control.value;
+    else if(key==='textSize'&&['standard','large','extra-large'].includes(control.value))preferences.textSize=control.value;
+    else if(key==='reduceMotion')preferences.reduceMotion=control.checked;
+    else return;
+    savePreferences();
   });
   $('#loginForm').addEventListener('submit',async event=>{
     event.preventDefault();
