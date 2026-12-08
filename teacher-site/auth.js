@@ -330,8 +330,9 @@
       }
     });
 
-    async function signOut() {
-      if (!client || busy) return;
+    async function signOut(options = {}) {
+      const passwordChanged = options.passwordChanged === true;
+      if (!client || (busy && !passwordChanged)) return;
       const attempt = ++revision;
       operation = 'sign-out';
       rememberManualLock(true);
@@ -343,16 +344,23 @@
       try {
         const result = await client.auth.signOut({ scope: 'local' });
         if (result.error) throw result.error;
-        if (attempt === revision) showStatus('Bạn đã đăng xuất.');
+        if (attempt === revision) showStatus(passwordChanged ? 'Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.' : 'Bạn đã đăng xuất.');
       } catch (error) {
         if (attempt !== revision) return;
-        showStatus('');
+        showStatus(passwordChanged ? 'Mật khẩu đã được đổi. Vui lòng đăng nhập lại bằng mật khẩu mới.' : '');
         showError('Màn hình đã khóa nhưng chưa kết thúc được phiên với máy chủ. Kiểm tra kết nối rồi thử đăng xuất lại.');
         showRetry('sign-out', 'Thử đăng xuất lại');
       } finally {
         if (attempt === revision) { operation = ''; setBusy(false); }
       }
     }
+
+    hooks.finishPasswordChange = async userId => {
+      if (!userId || currentUserId !== userId || manuallyLocked) return false;
+      await signOut({passwordChanged:true});
+      password.focus();
+      return true;
+    };
 
     toggle.addEventListener('click', () => {
       const show = password.type === 'password';

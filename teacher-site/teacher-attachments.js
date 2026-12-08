@@ -3,9 +3,7 @@
 window.createTeacherAttachments = function ({ esc, getContext, onError }) {
   const bucket = 'teacher-homework-files', maxFiles = 5, maxSize = 5 * 1024 * 1024;
   const previewTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-  const mimePattern = /^[a-z0-9][a-z0-9!#  const bucket = 'teacher-homework-files', maxFiles = 5, maxSize = 5 * 1024 * 1024;
-^_.+-]{0,63}\/[a-z0-9][a-z0-9!#  const bucket = 'teacher-homework-files', maxFiles = 5, maxSize = 5 * 1024 * 1024;
-^_.+-]{0,63}$/;
+  const mimePattern = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,63}$/;
   const types = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain' };
   const memory = new Map(), known = new Map(), urls = new Map();
   let database, lifecycle = 0;

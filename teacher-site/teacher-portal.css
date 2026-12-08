@@ -4,6 +4,22 @@
 @media(max-width:760px){.app{display:block}.sidebar{position:fixed;left:-270px;top:0;width:252px;transition:left .2s;box-shadow:15px 0 40px #183b361a}.sidebar.open{left:0}.sidebar-backdrop:not([hidden]){display:block;position:fixed;inset:0;background:#183b363d;z-index:9;border:0}.mobile-menu{display:grid}.main{padding:0 16px 28px}.topbar{height:66px;gap:8px}.header-filters{gap:6px;flex:1;justify-content:flex-end}select{font-size:10px;padding:8px 22px 8px 8px;max-width:180px}.header-filters:has(#teacherSchool:not([hidden])){flex-wrap:wrap;padding:6px 0}.header-filters:has(#teacherSchool:not([hidden])) select{max-width:calc(50% - 24px)}.hero{padding:22px;margin:5px 0 14px}.hero h1{font-size:22px}.hero p{font-size:11px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:23px}.stat-card{padding:15px}.stat-value{font-size:25px}.stat-label{font-size:10px}.stat-icon{width:30px;height:30px}.stat-icon svg{width:16px;height:16px}.stat-foot{font-size:9px}.section-head{align-items:flex-start;gap:10px}.section-head h2{font-size:15px}.section-head p{font-size:10px}.section-head select{max-width:150px}.schedule-head{padding:14px}.schedule-head strong{font-size:11px}.week-tag{font-size:9px}.schedule-scroll{padding:5px}.schedule-note{padding:5px 15px 15px}.class-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.class-card{padding:14px;gap:13px}.class-card-top{flex-direction:column}.class-mark{font-size:14px;padding:8px 10px}.class-details{font-size:10px}.class-card .btn{padding:9px 7px;font-size:10px}.class-card .btn svg{display:none}.profile-panel{padding:20px}.profile-heading h3{font-size:16px}.profile-grid{gap:20px;grid-template-columns:1fr}.profile-grid dd{font-size:12px}.roster-backdrop{padding:12px}.roster-dialog{max-height:min(94dvh,calc(100dvh - 24px))}.roster-head{padding:18px}.roster-head h2{font-size:16px}.roster-toolbar{padding:13px 18px;align-items:flex-start;flex-direction:column;gap:8px}.roster-toolbar input{width:100%}.roster-scroll{padding:0 10px 15px}.roster-table td{padding:11px 8px}.roster-table th{padding:10px 8px}.roster-table{font-size:11px}.roster-table td:last-child{font-size:10px}.roster-footer{padding:12px 18px;line-height:1.6}.auth-card{padding:27px 25px}.auth-card h1{font-size:23px}.status-line{font-size:9px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .auth-card .demo-login{margin-top:10px;text-decoration:none}
+.teacher-password-panel{margin-top:20px;padding:24px}
+.teacher-password-panel h3{margin:0 0 10px;font:800 1.125rem/1.4 var(--display)}
+.teacher-password-panel>p{margin:0;color:#52695d;font-size:1rem;line-height:1.6}
+#teacherPasswordForm{max-width:560px;margin-top:18px}
+#teacherPasswordForm fieldset{display:grid;gap:8px;min-width:0;margin:0;padding:0;border:0}
+#teacherPasswordForm label{margin-top:8px;font-size:.875rem;font-weight:700}
+#teacherPasswordForm input{width:100%;min-width:0;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font-size:1rem}
+#teacherPasswordForm input[aria-invalid="true"]{border-color:#b44f40}
+#teacherPasswordForm input:focus-visible{outline:2px solid var(--pine-2);outline-offset:2px}
+#teacherPasswordForm .password-hint{margin:0;color:#52695d;font-size:.875rem;line-height:1.5}
+#teacherPasswordForm button{justify-self:start;min-height:44px;margin-top:16px;font-size:.875rem}
+#teacherPasswordForm fieldset:disabled{opacity:.65}
+#teacherPasswordForm :disabled{cursor:not-allowed}
+#teacherPasswordForm[aria-busy="true"] :disabled{cursor:wait}
+#teacherPasswordForm .password-message{min-height:1.5em;margin:12px 0 0;color:#a1392c;font-size:.875rem;line-height:1.6}
+@media(max-width:760px){.teacher-password-panel{padding:20px}}
 #teacherStatus[data-state="demo"]{display:inline-flex;align-items:center;min-height:25px;padding:4px 10px;border:1px solid #f0dfb9;border-radius:20px;background:#fff8e9;color:#866425;font-weight:700}
 .demo-edit-button{font-size:10px;padding:8px 11px;white-space:nowrap}
 .demo-dialog{max-width:1040px}

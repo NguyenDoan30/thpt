@@ -39,7 +39,7 @@ window.createTeacherHomework = function ({ $, esc, icon, yearLabel, getContext, 
     return Math.min(position, value.length);
   }
   function dateInputToISO(value) {
-    const match = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(String(value || '').trim());
+    const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(value || '').trim());
     if (!match) return '';
     const iso = match[3] + '-' + match[2].padStart(2, '0') + '-' + match[1].padStart(2, '0');
     return validDate(iso) ? iso : '';

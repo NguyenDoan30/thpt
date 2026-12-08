@@ -14,6 +14,7 @@
   let poll = null, rosterClass = '', rosterSearch = '', rosterPreviousFocus = null;
   let rosterSubject = '', rosterAssessmentId = '', rosterAssessmentTitle = '', rosterScores = {}, gradebooks = [], gradebookLoading = false, gradebookSaving = false, gradebookMessage = '', gradebookMessageError = false;
   let demoMode = false;
+  let passwordBusy = false;
   const DEMO_STORAGE_KEY = 'thpt-teacher-demo-v1';
   const requests = new Set();
   const homework = window.createTeacherHomework({
@@ -146,6 +147,7 @@
     poll = setInterval(() => { if (!document.hidden && user && !loading) refresh(); }, 30000);
   }
   async function refresh({owner = selectedSchool, year = portal?.current || null} = {}) {
+    if (editingPassword()) { updateSelectors(); return; }
     if (demoMode) { render(); setStatus('BẢN DEMO · dữ liệu mẫu, chỉ lưu trên thiết bị này.'); return; }
     if (!user || !client || loading || homework.busy() || (view === 'homework' && document.activeElement?.closest('#teacherHomeworkForm')) || $('#appRoot').hidden) return;
     const at = generation, sequence = ++operation;
@@ -194,6 +196,7 @@
       button.classList.toggle('active', button.dataset.teacherView === view);
       if (button.dataset.teacherView === view) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     });
+    if (view === 'profile' && portal && editingPassword()) return;
     if (!portal) {
       $('#teacherPage').innerHTML = failure ? empty('Chưa tải được dữ liệu', failure, '<button class="btn btn-primary" type="button" data-teacher-retry>Thử lại</button>') : empty('Tài khoản chưa được liên kết', 'Vui lòng liên hệ quản trị viên nhà trường để liên kết email đăng nhập với hồ sơ giáo viên. Sau khi được cấp quyền, bấm cập nhật để xem lịch dạy và lớp phụ trách.', '<button class="btn btn-primary" type="button" data-teacher-retry>' + icon('refresh') + ' Cập nhật</button>');
       return;
@@ -248,7 +251,78 @@
   }
   function renderProfile() {
     const profile = portal.teacher;
-    return '<div class="section-head"><div><h2>Hồ sơ của tôi</h2><p>Thông tin do nhà trường quản lý và cập nhật.</p></div></div><section class="surface profile-panel"><div class="profile-heading"><div class="profile-avatar">' + esc(initials(profile.name)) + '</div><div><h3>' + esc(profile.name) + '</h3><span class="badge">' + esc(profile.status || 'Giáo viên') + '</span></div></div><dl class="profile-grid"><div><dt>Email hồ sơ</dt><dd>' + esc(profile.email || 'Chưa cập nhật') + '</dd></div><div><dt>Số điện thoại</dt><dd>' + esc(profile.phone || 'Chưa cập nhật') + '</dd></div><div><dt>Môn giảng dạy</dt><dd>' + esc((profile.subjects || []).join(', ') || 'Chưa cập nhật') + '</dd></div><div><dt>Lớp chủ nhiệm</dt><dd>' + esc(portal.classes.filter(homeroom).map(item => item.name).join(', ') || 'Chưa phân công') + '</dd></div><div><dt>Email đăng nhập</dt><dd>' + esc(user?.email || '') + '</dd></div><div><dt>Trường học</dt><dd>' + esc(portal.school.name) + '</dd></div></dl><div class="profile-note">Nếu thông tin cần thay đổi, vui lòng liên hệ quản trị viên nhà trường để cập nhật hồ sơ.</div></section>';
+    return '<div class="section-head"><div><h2>Hồ sơ của tôi</h2><p>Thông tin do nhà trường quản lý và cập nhật.</p></div></div><section class="surface profile-panel"><div class="profile-heading"><div class="profile-avatar">' + esc(initials(profile.name)) + '</div><div><h3>' + esc(profile.name) + '</h3><span class="badge">' + esc(profile.status || 'Giáo viên') + '</span></div></div><dl class="profile-grid"><div><dt>Email hồ sơ</dt><dd>' + esc(profile.email || 'Chưa cập nhật') + '</dd></div><div><dt>Số điện thoại</dt><dd>' + esc(profile.phone || 'Chưa cập nhật') + '</dd></div><div><dt>Môn giảng dạy</dt><dd>' + esc((profile.subjects || []).join(', ') || 'Chưa cập nhật') + '</dd></div><div><dt>Lớp chủ nhiệm</dt><dd>' + esc(portal.classes.filter(homeroom).map(item => item.name).join(', ') || 'Chưa phân công') + '</dd></div><div><dt>Email đăng nhập</dt><dd>' + esc(user?.email || '') + '</dd></div><div><dt>Trường học</dt><dd>' + esc(portal.school.name) + '</dd></div></dl><div class="profile-note">Nếu thông tin cần thay đổi, vui lòng liên hệ quản trị viên nhà trường để cập nhật hồ sơ.</div></section>' + renderPassword();
+  }
+  function editingPassword() {
+    const form = $('#teacherPasswordForm');
+    return !!form && (passwordBusy || form.contains(document.activeElement) || [...form.querySelectorAll('input')].some(input => input.value));
+  }
+  function renderPassword() {
+    const disabled = demoMode || !user?.email || !client;
+    return '<section class="surface teacher-password-panel" aria-labelledby="teacherPasswordTitle">' +
+      '<h3 id="teacherPasswordTitle">Đổi mật khẩu</h3><p id="teacherPasswordHelp">' + (disabled ? 'Đăng nhập bằng tài khoản giáo viên thật để đổi mật khẩu. Bản demo không có mật khẩu.' : 'Nhập đúng mật khẩu cũ và xác nhận mật khẩu mới hai lần. Sau khi đổi, thầy cô đăng nhập lại bằng mật khẩu mới.') + '</p>' +
+      '<form id="teacherPasswordForm" aria-describedby="teacherPasswordHelp" novalidate><fieldset' + (disabled || passwordBusy ? ' disabled' : '') + '><legend class="sr-only">Thông tin đổi mật khẩu</legend>' +
+      '<label for="currentPassword">Mật khẩu cũ</label><input id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" required aria-describedby="teacherPasswordMessage">' +
+      '<label for="newPassword">Mật khẩu mới</label><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" required aria-describedby="teacherNewPasswordHelp teacherPasswordMessage">' +
+      '<p id="teacherNewPasswordHelp" class="password-hint">Ít nhất 8 ký tự và khác mật khẩu cũ.</p>' +
+      '<label for="confirmPassword">Nhập lại mật khẩu mới</label><input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required aria-describedby="teacherPasswordMessage">' +
+      '<button class="btn btn-primary" type="submit">Đổi mật khẩu</button></fieldset><p id="teacherPasswordMessage" class="password-message" role="alert" aria-live="polite"></p></form></section>';
+  }
+  function passwordError(error) {
+    const code = error?.code || '';
+    if (code === 'current_required') return 'Vui lòng nhập mật khẩu cũ.';
+    if (code === 'new_required') return 'Vui lòng nhập mật khẩu mới.';
+    if (code === 'confirmation_required') return 'Vui lòng nhập lại mật khẩu mới để xác nhận.';
+    if (code === 'password_mismatch') return 'Hai lần nhập mật khẩu mới chưa trùng nhau.';
+    if (code === 'password_too_short') return 'Mật khẩu mới phải có ít nhất 8 ký tự.';
+    if (code === 'same_password') return 'Mật khẩu mới phải khác mật khẩu cũ.';
+    if (['invalid_credentials','current_password_mismatch','current_password_required'].includes(code)) return 'Mật khẩu cũ chưa đúng. Vui lòng kiểm tra và nhập lại.';
+    if (code === 'weak_password') return 'Mật khẩu mới chưa đáp ứng yêu cầu bảo mật của nhà trường. Hãy dùng mật khẩu dài hơn, có chữ hoa, chữ thường, số và ký tự đặc biệt.';
+    if (code.includes('rate_limit') || error?.status === 429) return 'Thầy cô đã thử quá nhiều lần. Vui lòng chờ một lúc rồi thử lại.';
+    if (['session_changed','session_not_found','refresh_token_not_found','reauthentication_needed','reauthentication_not_valid','email_not_confirmed'].includes(code)) return 'Phiên xác thực đã thay đổi hoặc cần xác minh thêm. Vui lòng đăng nhập lại rồi thử đổi mật khẩu.';
+    if (code === 'password_update_unconfirmed') return 'Chưa xác nhận được kết quả đổi mật khẩu. Vui lòng đăng nhập lại để kiểm tra trước khi thử tiếp.';
+    return 'Chưa đổi được mật khẩu. Kiểm tra kết nối rồi thử lại; nếu vẫn gặp lỗi, hãy liên hệ quản trị viên nhà trường.';
+  }
+  async function changeTeacherPassword(form) {
+    if (passwordBusy) return;
+    const message = form.querySelector('#teacherPasswordMessage'), fields = form.querySelector('fieldset'), button = form.querySelector('button');
+    const current = form.querySelector('#currentPassword'), next = form.querySelector('#newPassword'), confirmation = form.querySelector('#confirmPassword');
+    message.textContent = '';
+    form.querySelectorAll('input').forEach(input => input.removeAttribute('aria-invalid'));
+    if (demoMode || !user?.email || !client) { message.textContent = 'Vui lòng đăng nhập bằng tài khoản giáo viên thật để đổi mật khẩu.'; return; }
+    if (!window.TeacherPassword || typeof window.schoolAppAuthHooks.finishPasswordChange !== 'function') { message.textContent = 'Chưa tải được chức năng đổi mật khẩu. Vui lòng tải lại trang rồi thử lại.'; return; }
+    const userId = user.id, email = user.email, at = generation;
+    const sameAccount = () => !demoMode && user?.id === userId && generation === at && !$('#appRoot').hidden;
+    try { window.TeacherPassword.validate(current.value, next.value, confirmation.value); }
+    catch (error) {
+      message.textContent = passwordError(error);
+      const input = form.querySelector('#' + error.field);
+      if (input) { input.setAttribute('aria-invalid', 'true'); input.focus(); }
+      return;
+    }
+    passwordBusy = true; fields.disabled = true; form.setAttribute('aria-busy', 'true'); button.textContent = 'Đang xác minh và đổi mật khẩu…';
+    try {
+      await window.TeacherPassword.change({
+        currentPassword:current.value, newPassword:next.value, confirmation:confirmation.value, email, userId,
+        isCurrent:() => sameAccount() && form.isConnected,
+        createVerifier:() => window.supabase.createClient(window.SCHOOL_AUTH_CONFIG.supabaseUrl, window.SCHOOL_AUTH_CONFIG.publishableKey, {
+          auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'teacher-password-verification'}
+        })
+      });
+      form.reset();
+      if (sameAccount()) await window.schoolAppAuthHooks.finishPasswordChange(userId);
+    } catch (error) {
+      if (sameAccount() && form.isConnected) {
+        message.textContent = passwordError(error);
+        if (['invalid_credentials','current_password_mismatch','current_password_required'].includes(error?.code)) current.setAttribute('aria-invalid', 'true');
+      }
+    } finally {
+      current.value = next.value = confirmation.value = '';
+      passwordBusy = false; fields.disabled = demoMode || !user?.email || !client;
+      form.removeAttribute('aria-busy'); button.textContent = 'Đổi mật khẩu';
+      const visibleForm = $('#teacherPasswordForm');
+      if (visibleForm) visibleForm.querySelector('fieldset').disabled = demoMode || !user?.email || !client;
+    }
   }
   function demoLessonRow(item = {}) {
     const classOptions = portal.classes.map(classItem => '<option value="' + esc(classItem.id) + '"' + (item.classId === classItem.id ? ' selected' : '') + '>' + esc(classItem.name) + '</option>').join('');
@@ -512,7 +586,7 @@
     if (event.target.closest('#teacherGradeSave')) saveGradebook();
     if (event.target.closest('[data-teacher-retry]')) refresh();
   });
-  document.addEventListener('submit', event => { if (event.target.id === 'teacherHomeworkForm') { event.preventDefault(); homework.save(); } if (event.target.id === 'teacherDemoForm') { event.preventDefault(); saveDemoEditor(event.target); } });
+  document.addEventListener('submit', event => { if (event.target.id === 'teacherHomeworkForm') { event.preventDefault(); homework.save(); } if (event.target.id === 'teacherDemoForm') { event.preventDefault(); saveDemoEditor(event.target); } if (event.target.id === 'teacherPasswordForm') { event.preventDefault(); changeTeacherPassword(event.target); } });
   document.addEventListener('change', event => {
     homework.change(event);
     if (event.target.id === 'teacherGradeSubject') {
