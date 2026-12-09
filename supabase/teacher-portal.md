@@ -24,7 +24,7 @@ website. Website quản lý cấp/thu hồi liên kết; website giáo viên g�
 
 Website quản lý: https://nguyendoan30.github.io/thpt/
 
-Website giáo viên: https://thpt-le-quy-don-giao-vien.twinmonk2.chatgpt.site/
+Website giáo viên: https://nguyendoan30.github.io/thpt/teacher-site/
 
 ## Phạm vi dữ liệu
 

@@ -1,3 +1,2 @@
-# Teacher source is deployed independently, not as part of the management site.
-exclude:
-  - teacher-site
+# Publish all three portals, including teacher-site, from this repository.
+exclude: []
